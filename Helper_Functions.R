@@ -5,375 +5,598 @@
 # Scale time & uid
 # Number of iterations (increase)
 # Bayesian Framework (Stan): library(brms) -> do all in bayesian
-create_table_imp <- function(scaler, suffix){
-
-  suffixes   <- c("_d", "_w", "_m")
-  prefixes <- c("Daily", "Weekly", "Monthly")
-  
-  for (i in seq_along(prefixes)) {
-    for (con in c("Sleep","AffectiveDysregulation","BehavioralInactivation")) {
-      assign(
-        paste0(con, "_Gen", suffixes[i]),
-        readRDS(paste0("Results/",prefixes[i], "_", con, "_",scaler, "_", suffix, ".rds")),
-        envir = .GlobalEnv
-      )
-    }
-  }
-  
-  timescales <- c("Daily", "Weekly", "Monthly")
-  suffixes   <- c("_d", "_w", "_m")
-  constructs <- c("Sleep","AffectiveDysregulation","BehavioralInactivation")
-  
-  for (i in seq_along(timescales)) {
-    for (con in constructs) {
-      assign(
-        paste0(con, "_Nez", suffixes[i]),
-        readRDS(paste0("Results/",timescales[i], "_Nez_", con, "_", scaler, "_", suffix, ".rds")),
-        envir = .GlobalEnv
-      )
-    }
-  }
-  
-  timescales <- c("Daily", "Weekly", "Monthly")
-  suffixes   <- c("_day", "_week", "_month")
-  constructs <- c("Sleep","AffectiveDysregulation","BehavioralInactivation")
-  
-  
-  for (i in seq_along(timescales)) {
-    for (con in constructs) {
-      assign(
-        paste0(con, "_omega", suffixes[i]),
-        readRDS(paste0("Results/",timescales[i], "_multi_", con, "_", scaler, "_", suffix, ".rds")),
-        envir = .GlobalEnv
-      )
-    }
-  }
-  
-  
-  
-  safe_omega <- function(obj, idx, digits = 2) {
-    tryCatch({
-      val <- obj$result$omega$omega[idx]
-      if (is.na(val)) NA else round(val, digits)
-    }, error = function(e) NA)
-  }
-  
-  # ----- Overview -----
-  
-  # Create summary data.frame
-  reliability_summary <- data.frame(
-    "Construct" = rep(c("Sleep","AffectiveDysregulation","BehavioralInactivation"), each = 2),
-    "Level" = rep(c("Between","Within"), times = 3),
-    "Cranford_Day" = c(
-      round(Sleep_Gen_d[4],2), round(Sleep_Gen_d[5],2),
-      #round(Activity_Gen_d[4],2), round(Activity_Gen_d[5],2),
-      round(AffectiveDysregulation_Gen_d[4],2), round(AffectiveDysregulation_Gen_d[5],2),
-      round(BehavioralInactivation_Gen_d[4],2), round(BehavioralInactivation_Gen_d[5],2)
-      #round(Social_Gen_d[4],2), round(Social_Gen_d[5],2)
-    ),
-    "Cranford_Week" = c(
-      round(Sleep_Gen_w[4],2), round(Sleep_Gen_w[5],2),
-      #round(Activity_Gen_w[4],2), round(Activity_Gen_w[5],2),
-      round(AffectiveDysregulation_Gen_w[4],2), round(AffectiveDysregulation_Gen_w[5],2),
-      round(BehavioralInactivation_Gen_w[4],2), round(BehavioralInactivation_Gen_w[5],2)
-      #round(Social_Gen_w[4],2), round(Social_Gen_w[5],2)
-    ),
-    "Cranford_Month" = c(
-      round(Sleep_Gen_m[4],2), round(Sleep_Gen_m[5],2),
-      #round(Activity_Gen_m[4],2), round(Activity_Gen_m[5],2),
-      round(AffectiveDysregulation_Gen_m[4],2), round(AffectiveDysregulation_Gen_m[5],2),
-      round(BehavioralInactivation_Gen_m[4],2), round(BehavioralInactivation_Gen_m[5],2)
-      #round(Social_Gen_m[4],2), round(Social_Gen_m[5],2)
-    ),
-    "Nezlek_Day" = c(
-      round(Sleep_Nez_d[1],2), round(Sleep_Nez_d[2],2),
-      #round(Activity_Nez_d[1],2), round(Activity_Nez_d[2],2),
-      round(AffectiveDysregulation_Nez_d[1],2), round(AffectiveDysregulation_Nez_d[2],2),
-      round(BehavioralInactivation_Nez_d[1],2), round(BehavioralInactivation_Nez_d[2],2)
-      #round(Social_Nez_d[1],2), round(Social_Nez_d[2],2)
-    ),
-    "Nezlek_Week" = c(
-      round(Sleep_Nez_w[1],2), round(Sleep_Nez_w[2],2),
-      #round(Activity_Nez_w[1],2), round(Activity_Nez_w[2],2),
-      round(AffectiveDysregulation_Nez_w[1],2), round(AffectiveDysregulation_Nez_w[2],2),
-      round(BehavioralInactivation_Nez_w[1],2), round(BehavioralInactivation_Nez_w[2],2)
-      # round(Social_Nez_w[1],2), round(Social_Nez_w[2],2)
-    ),
-    "Nezlek_Month" = c(
-      round(Sleep_Nez_m[1],2), round(Sleep_Nez_m[2],2),
-      #round(Activity_Nez_m[1],2), round(Activity_Nez_m[2],2),
-      round(AffectiveDysregulation_Nez_m[1],2), round(AffectiveDysregulation_Nez_m[2],2),
-      round(BehavioralInactivation_Nez_m[1],2), round(BehavioralInactivation_Nez_m[2],2)
-      #round(Social_Nez_m[1],2), round(Social_Nez_m[2],2)
-    ),
-    "Omega_Day" = c(
-      safe_omega(Sleep_omega_day, 2), safe_omega(Sleep_omega_day, 1),
-      #safe_omega(Activity_omega_day, 2), safe_omega(Activity_omega_day, 1),
-      safe_omega(AffectiveDysregulation_omega_day, 2), safe_omega(AffectiveDysregulation_omega_day, 1),
-      safe_omega(BehavioralInactivation_omega_day, 2), safe_omega(BehavioralInactivation_omega_day, 1)
-      #safe_omega(Social_omega_day, 2), safe_omega(Social_omega_day, 1)
-    ),
-    "Omega_Week" = c(
-      safe_omega(Sleep_omega_week, 2), safe_omega(Sleep_omega_week, 1),
-      #safe_omega(Activity_omega_week, 2), safe_omega(Activity_omega_week, 1),
-      safe_omega(AffectiveDysregulation_omega_week, 2), safe_omega(AffectiveDysregulation_omega_week, 1),
-      safe_omega(BehavioralInactivation_omega_week, 2), safe_omega(BehavioralInactivation_omega_week, 1)
-      #safe_omega(Social_omega_week, 2), safe_omega(Social_omega_week, 1)
-    ),
-    "Omega_Month" = c(
-      safe_omega(Sleep_omega_month, 2), safe_omega(Sleep_omega_month, 1),
-      #safe_omega(Activity_omega_month, 2), safe_omega(Activity_omega_month, 1),
-      safe_omega(AffectiveDysregulation_omega_month, 2), safe_omega(AffectiveDysregulation_omega_month, 1),
-      safe_omega(BehavioralInactivation_omega_month, 2), safe_omega(BehavioralInactivation_omega_month, 1)
-      #safe_omega(Social_omega_month, 2), safe_omega(Social_omega_month, 1)
+create_table_imp <- function(
+    scaler,
+    suffix,
+    results_dir = "/Users/anna/Documents/4_Reliability Project_Data/Results_R"
+  ) {
+    
+    library(flextable)
+    
+    constructs <- c(
+      "Sleep",
+      "AffectiveDysregulation",
+      "BehavioralInactivation"
     )
-  )
+    
+    timescales <- c(
+      Day = "Daily",
+      Week = "Weekly",
+      Month = "Monthly"
+    )
+    
+    methods <- c(
+      "Cranford",
+      "Nezlek",
+      "Nezlek_Extended",
+      "Omega"
+    )
+    
+    # Extract individual values safely
+    safe_extract <- function(x, idx) {
+      if (is.null(x) || length(x) < idx) {
+        return(NA_real_)
+      }
+      
+      val <- tryCatch(
+        suppressWarnings(as.numeric(x[[idx]])),
+        error = function(e) NA_real_
+      )
+      
+      if (length(val) != 1 || !is.finite(val)) {
+        return(NA_real_)
+      }
+      
+      round(val, 2)
+    }
+    
+    # Load results and extract Between/Within reliability
+    read_values <- function(method, timescale, construct) {
+      
+      filename <- switch(
+        method,
+        
+        Cranford = paste0(
+          timescale, "_", construct, "_",
+          scaler, "_", suffix, ".rds"
+        ),
+        
+        Nezlek = paste0(
+          timescale, "_Nez_", construct, "_",
+          scaler, "_", suffix, ".rds"
+        ),
+        
+        Nezlek_Extended = paste0(
+          timescale, "_Nez_", construct, "_",
+          scaler, "_item_", suffix, ".rds"
+        ),
+        
+        Omega = paste0(
+          timescale, "_multi_", construct, "_",
+          scaler, "_", suffix, ".rds"
+        )
+      )
+      
+      obj <- readRDS(file.path(results_dir, filename))
+      
+      if (method == "Cranford") {
+        values <- obj
+        idx <- c(4, 5)
+        
+      } else if (method == "Omega") {
+        values <- tryCatch(
+          obj$result$omega$omega,
+          error = function(e) NULL
+        )
+        idx <- c(2, 1)
+        
+      } else {
+        values <- obj
+        idx <- c(1, 2)
+      }
+      
+      # Between first, Within second
+      vapply(idx, function(i) safe_extract(values, i), numeric(1))
+    }
+    
+    # Create summary table
+    reliability_summary <- data.frame(
+      Construct = rep(constructs, each = 2),
+      Level = rep(c("Between", "Within"), times = length(constructs))
+    )
+    
+    for (method in methods) {
+      for (time in names(timescales)) {
+        
+        values <- unlist(
+          lapply(constructs, function(con) {
+            read_values(method, timescales[[time]], con)
+          }),
+          use.names = FALSE
+        )
+        
+        col_name <- paste(method, time, sep = "_")
+        reliability_summary[[col_name]] <- values
+      }
+    }
+    
+    # Create flextable
+    ft <- flextable(reliability_summary)
+    
+    # Header labels for each timescale
+    header_labels <- c(
+      "Construct",
+      "Level",
+      rep(c("Day", "Week", "Month"), times = 4)
+    )
+    
+    names(header_labels) <- names(reliability_summary)
+    
+    ft <- set_header_labels(
+      ft,
+      values = header_labels
+    )
+    
+    # Group methods (three timescales per method)
+    ft <- add_header_row(
+      ft,
+      values = c(
+        "", "",
+        "Cranford",
+        "Nezlek",
+        "Nezlek Extended",
+        "Omega"
+      ),
+      colwidths = c(1, 1, 3, 3, 3, 3)
+    )
+    
+    # Merge construct names across Between/Within rows
+    for (i in seq(1, nrow(reliability_summary), by = 2)) {
+      ft <- merge_at(
+        ft,
+        i = i:(i + 1),
+        j = 1,
+        part = "body"
+      )
+    }
+    
+    # Heatmap palette
+    heat_palette <- colorRampPalette(
+      c("#d95f02", "moccasin", "#1b9e77")
+    )(101)
+    
+    get_heatmap_colors <- function(x, na_col = "white") {
+      
+      out <- rep(na_col, length(x))
+      ok <- is.finite(x)
+      
+      # Fixed scale: 0 = orange, 0.5 = midpoint, 1 = green
+      x_scaled <- pmax(0, pmin(1, x[ok]))
+      idx <- round(x_scaled * 100) + 1
+      
+      out[ok] <- heat_palette[idx]
+      
+      out
+    }
+    
+    # Apply heatmap to all reliability columns
+    for (col in 3:ncol(reliability_summary)) {
+      ft <- bg(
+        ft,
+        j = col,
+        bg = get_heatmap_colors,
+        part = "body"
+      )
+    }
+    
+    # Formatting
+    ft <- bold(ft, part = "header")
+    ft <- align(ft, align = "center", part = "header")
+    ft <- align(ft, j = 3:ncol(reliability_summary),
+                align = "center", part = "body")
+    ft <- valign(ft, valign = "center", part = "body")
+    ft <- autofit(ft)
+    
+    return(ft)
+  }
+  
+
+
+create_table <- function(
+    scaler,
+    suffix,
+    results_dir = "/Users/anna/Documents/4_Reliability Project_Data/Results_R"
+) {
   
   library(flextable)
   
-  ft <- flextable(reliability_summary) %>% 
-    delete_part(part = "header") |>
-    delete_part(part = "footer") |>
-    merge_at(i = 1:2, j = 1, part = "body")  %>%
-    merge_at(i = 3:4, j = 1, part = "body")  %>%
-    merge_at(i = 5:6, j = 1, part = "body")  %>%
-    add_header_row(
-      values = c("", "", "Day", "Week", "Month", "Day", "Week", "Month", "Day", "Week", "Month"),
-      colwidths = rep(1, 11)
-    ) |>
-    add_header_row(
-      values = c("", "", "Cranford","Nezlek", "Omega"),
-      colwidths = c(1, 1,3, 3, 3)
-    ) |>
-    merge_h(part = "header") |>
-    # bold(part = "header") |>
-    align(align = "center", part = "header") 
+  constructs <- c(
+    "Sleep",
+    "Activity",
+    "AffectiveDysregulation",
+    "BehavioralInactivation",
+    "Social"
+  )
   
-  # Identify numeric columns for heatmap
-  num_cols <- 3:11
+  timescales <- c(
+    Day = "Daily",
+    Week = "Weekly",
+    Month = "Monthly"
+  )
+  
+  methods <- c(
+    "Cranford",
+    "Nezlek",
+    "Nezlek_Extended",
+    "Omega"
+  )
+  
+  # Extract individual values safely
+  safe_extract <- function(x, idx) {
+    if (is.null(x) || length(x) < idx) {
+      return(NA_real_)
+    }
+    
+    val <- tryCatch(
+      suppressWarnings(as.numeric(x[[idx]])),
+      error = function(e) NA_real_
+    )
+    
+    if (length(val) != 1 || !is.finite(val)) {
+      return(NA_real_)
+    }
+    
+    round(val, 2)
+  }
+  
+  # Load results and extract Between/Within reliability
+  read_values <- function(method, timescale, construct) {
+    
+    filename <- switch(
+      method,
+      
+      Cranford = paste0(
+        timescale, "_", construct, "_",
+        scaler, "_", suffix, ".rds"
+      ),
+      
+      Nezlek = paste0(
+        timescale, "_Nez_", construct, "_",
+        scaler, "_", suffix, ".rds"
+      ),
+      
+      Nezlek_Extended = paste0(
+        timescale, "_Nez_", construct, "_",
+        scaler, "_item_", suffix, ".rds"
+      ),
+      
+      Omega = paste0(
+        timescale, "_multi_", construct, "_",
+        scaler, "_", suffix, ".rds"
+      )
+    )
+    
+    obj <- readRDS(file.path(results_dir, filename))
+    
+    if (method == "Cranford") {
+      values <- obj
+      idx <- c(4, 5)
+      
+    } else if (method == "Omega") {
+      values <- tryCatch(
+        obj$result$omega$omega,
+        error = function(e) NULL
+      )
+      idx <- c(2, 1)
+      
+    } else {
+      values <- obj
+      idx <- c(1, 2)
+    }
+    
+    # Between first, Within second
+    vapply(idx, function(i) safe_extract(values, i), numeric(1))
+  }
+  
+  # Create summary table
+  reliability_summary <- data.frame(
+    Construct = rep(constructs, each = 2),
+    Level = rep(c("Between", "Within"), times = length(constructs))
+  )
+  
+  for (method in methods) {
+    for (time in names(timescales)) {
+      
+      values <- unlist(
+        lapply(constructs, function(con) {
+          read_values(method, timescales[[time]], con)
+        }),
+        use.names = FALSE
+      )
+      
+      col_name <- paste(method, time, sep = "_")
+      reliability_summary[[col_name]] <- values
+    }
+  }
+  
+  # Create flextable
+  ft <- flextable(reliability_summary)
+  
+  # Header labels for each timescale
+  header_labels <- c(
+    "Construct",
+    "Level",
+    rep(c("Day", "Week", "Month"), times = 4)
+  )
+  
+  names(header_labels) <- names(reliability_summary)
+  
+  ft <- set_header_labels(
+    ft,
+    values = header_labels
+  )
+  
+  # Group methods (three timescales per method)
+  ft <- add_header_row(
+    ft,
+    values = c(
+      "", "",
+      "Cranford",
+      "Nezlek",
+      "Nezlek Extended",
+      "Omega"
+    ),
+    colwidths = c(1, 1, 3, 3, 3, 3)
+  )
+  
+  # Merge construct names across Between/Within rows
+  for (i in seq(1, nrow(reliability_summary), by = 2)) {
+    ft <- merge_at(
+      ft,
+      i = i:(i + 1),
+      j = 1,
+      part = "body"
+    )
+  }
   
   # Heatmap palette
-  heat_palette <- colorRampPalette(c( "#d95f02", "moccasin", "#1b9e77"))
+  heat_palette <- colorRampPalette(
+    c("#d95f02", "moccasin", "#1b9e77")
+  )(101)
   
-  
-  get_heatmap_colors <- function(x, midpoint = 0.5, na_col = "white") {
+  get_heatmap_colors <- function(x, na_col = "white") {
     
-    pal <- heat_palette(100)
-    
-    # Handle NA
     out <- rep(na_col, length(x))
+    ok <- is.finite(x)
     
-    ok <- !is.na(x)
+    # Fixed scale: 0 = orange, 0.5 = midpoint, 1 = green
+    x_scaled <- pmax(0, pmin(1, x[ok]))
+    idx <- round(x_scaled * 100) + 1
     
-    # Rescale so that midpoint maps to 0.5
-    x_rescaled <- scales::rescale_mid(x[ok], mid = midpoint, to = c(0, 1))
+    out[ok] <- heat_palette[idx]
     
-    idx <- pmax(1, pmin(100, round(x_rescaled * 99) + 1))
-    
-    out[ok] <- pal[idx]
     out
   }
   
-  
-  for (col in num_cols) {
+  # Apply heatmap to all reliability columns
+  for (col in 3:ncol(reliability_summary)) {
     ft <- bg(
       ft,
       j = col,
-      i = seq_len(nrow(reliability_summary)),
-      bg = get_heatmap_colors(reliability_summary[[col]], midpoint = 0.5)
+      bg = get_heatmap_colors,
+      part = "body"
     )
   }
   
-  
+  # Formatting
+  ft <- bold(ft, part = "header")
+  ft <- align(ft, align = "center", part = "header")
+  ft <- align(ft, j = 3:ncol(reliability_summary),
+              align = "center", part = "body")
+  ft <- valign(ft, valign = "center", part = "body")
   ft <- autofit(ft)
+  
   return(ft)
 }
 
-create_table <- function(scaler, suffix){
 
-  suffixes   <- c("_d", "_w", "_m")
-  prefixes <- c("Daily", "Weekly", "Monthly")
-  
-  for (i in seq_along(prefixes)) {
-    for (con in c("Sleep","Activity","AffectiveDysregulation","BehavioralInactivation","Social")) {
-      assign(
-        paste0(con, "_Gen", suffixes[i]),
-        readRDS(paste0("Results/",prefixes[i], "_", con, "_",scaler, "_", suffix, ".rds")),
-        envir = .GlobalEnv
-      )
-    }
-  }
-  
-  timescales <- c("Daily", "Weekly", "Monthly")
-  suffixes   <- c("_d", "_w", "_m")
-  constructs <- c("Sleep","Activity","AffectiveDysregulation","BehavioralInactivation","Social")
-  
-  for (i in seq_along(timescales)) {
-    for (con in constructs) {
-      assign(
-        paste0(con, "_Nez", suffixes[i]),
-        readRDS(paste0("Results/",timescales[i], "_Nez_", con, "_", scaler, "_", suffix, ".rds")),
-        envir = .GlobalEnv
-      )
-    }
-  }
-  
-  timescales <- c("Daily", "Weekly", "Monthly")
-  suffixes   <- c("_day", "_week", "_month")
-  constructs <- c("Sleep","Activity","AffectiveDysregulation","BehavioralInactivation","Social")
-  
-  for (i in seq_along(timescales)) {
-    for (con in constructs) {
-      assign(
-        paste0(con, "_omega", suffixes[i]),
-        readRDS(paste0("Results/",timescales[i], "_multi_", con, "_", scaler, "_", suffix, ".rds")),
-        envir = .GlobalEnv
-      )
-    }
-  }
-  
-  
-  
-  safe_omega <- function(obj, idx, digits = 2) {
-    tryCatch({
-      val <- obj$result$omega$omega[idx]
-      if (is.na(val)) NA else round(val, digits)
-    }, error = function(e) NA)
-  }
-  
-  # ----- Overview -----
-  
-  # Create summary data.frame
-  reliability_summary <- data.frame(
-    "Construct" = rep(c("Sleep","Activity","AffectiveDysregulation","BehavioralInactivation","Social"), each = 2),
-    "Level" = rep(c("Between","Within"), times = 5),
-    "Cranford_Day" = c(
-      round(Sleep_Gen_d[4],2), round(Sleep_Gen_d[5],2),
-      round(Activity_Gen_d[4],2), round(Activity_Gen_d[5],2),
-      round(AffectiveDysregulation_Gen_d[4],2), round(AffectiveDysregulation_Gen_d[5],2),
-      round(BehavioralInactivation_Gen_d[4],2), round(BehavioralInactivation_Gen_d[5],2),
-      round(Social_Gen_d[4],2), round(Social_Gen_d[5],2)
-    ),
-    "Cranford_Week" = c(
-      round(Sleep_Gen_w[4],2), round(Sleep_Gen_w[5],2),
-      round(Activity_Gen_w[4],2), round(Activity_Gen_w[5],2),
-      round(AffectiveDysregulation_Gen_w[4],2), round(AffectiveDysregulation_Gen_w[5],2),
-      round(BehavioralInactivation_Gen_w[4],2), round(BehavioralInactivation_Gen_w[5],2),
-      round(Social_Gen_w[4],2), round(Social_Gen_w[5],2)
-    ),
-    "Cranford_Month" = c(
-      round(Sleep_Gen_m[4],2), round(Sleep_Gen_m[5],2),
-      round(Activity_Gen_m[4],2), round(Activity_Gen_m[5],2),
-      round(AffectiveDysregulation_Gen_m[4],2), round(AffectiveDysregulation_Gen_m[5],2),
-      round(BehavioralInactivation_Gen_m[4],2), round(BehavioralInactivation_Gen_m[5],2),
-      round(Social_Gen_m[4],2), round(Social_Gen_m[5],2)
-    ),
-    "Nezlek_Day" = c(
-      round(Sleep_Nez_d[1],2), round(Sleep_Nez_d[2],2),
-      round(Activity_Nez_d[1],2), round(Activity_Nez_d[2],2),
-      round(AffectiveDysregulation_Nez_d[1],2), round(AffectiveDysregulation_Nez_d[2],2),
-      round(BehavioralInactivation_Nez_d[1],2), round(BehavioralInactivation_Nez_d[2],2),
-      round(Social_Nez_d[1],2), round(Social_Nez_d[2],2)
-    ),
-    "Nezlek_Week" = c(
-      round(Sleep_Nez_w[1],2), round(Sleep_Nez_w[2],2),
-      round(Activity_Nez_w[1],2), round(Activity_Nez_w[2],2),
-      round(AffectiveDysregulation_Nez_w[1],2), round(AffectiveDysregulation_Nez_w[2],2),
-      round(BehavioralInactivation_Nez_w[1],2), round(BehavioralInactivation_Nez_w[2],2),
-      round(Social_Nez_w[1],2), round(Social_Nez_w[2],2)
-    ),
-    "Nezlek_Month" = c(
-      round(Sleep_Nez_m[1],2), round(Sleep_Nez_m[2],2),
-      round(Activity_Nez_m[1],2), round(Activity_Nez_m[2],2),
-      round(AffectiveDysregulation_Nez_m[1],2), round(AffectiveDysregulation_Nez_m[2],2),
-      round(BehavioralInactivation_Nez_m[1],2), round(BehavioralInactivation_Nez_m[2],2),
-      round(Social_Nez_m[1],2), round(Social_Nez_m[2],2)
-    ),
-    "Omega_Day" = c(
-      safe_omega(Sleep_omega_day, 2), safe_omega(Sleep_omega_day, 1),
-      safe_omega(Activity_omega_day, 2), safe_omega(Activity_omega_day, 1),
-      safe_omega(AffectiveDysregulation_omega_day, 2), safe_omega(AffectiveDysregulation_omega_day, 1),
-      safe_omega(BehavioralInactivation_omega_day, 2), safe_omega(BehavioralInactivation_omega_day, 1),
-      safe_omega(Social_omega_day, 2), safe_omega(Social_omega_day, 1)
-    ),
-    "Omega_Week" = c(
-      safe_omega(Sleep_omega_week, 2), safe_omega(Sleep_omega_week, 1),
-      safe_omega(Activity_omega_week, 2), safe_omega(Activity_omega_week, 1),
-      safe_omega(AffectiveDysregulation_omega_week, 2), safe_omega(AffectiveDysregulation_omega_week, 1),
-      safe_omega(BehavioralInactivation_omega_week, 2), safe_omega(BehavioralInactivation_omega_week, 1),
-      safe_omega(Social_omega_week, 2), safe_omega(Social_omega_week, 1)
-    ),
-    "Omega_Month" = c(
-      safe_omega(Sleep_omega_month, 2), safe_omega(Sleep_omega_month, 1),
-      safe_omega(Activity_omega_month, 2), safe_omega(Activity_omega_month, 1),
-      safe_omega(AffectiveDysregulation_omega_month, 2), safe_omega(AffectiveDysregulation_omega_month, 1),
-      safe_omega(BehavioralInactivation_omega_month, 2), safe_omega(BehavioralInactivation_omega_month, 1),
-      safe_omega(Social_omega_month, 2), safe_omega(Social_omega_month, 1)
-    )
-  )
+
+return_summary <- function(
+    scaler,
+    suffix,
+    results_dir = "/Users/anna/Documents/4_Reliability Project_Data/Results_R"
+) {
   
   library(flextable)
   
-  ft <- flextable(reliability_summary) %>% 
-    delete_part(part = "header") |>
-    delete_part(part = "footer") |>
-    merge_at(i = 1:2, j = 1, part = "body")  %>%
-    merge_at(i = 3:4, j = 1, part = "body")  %>%
-    merge_at(i = 5:6, j = 1, part = "body")  %>%
-    merge_at(i = 7:8, j = 1, part = "body")  %>%
-    merge_at(i = 9:10, j = 1, part = "body")  %>%
-    add_header_row(
-      values = c("", "", "Day", "Week", "Month", "Day", "Week", "Month", "Day", "Week", "Month"),
-      colwidths = rep(1, 11)
-    ) |>
-    add_header_row(
-      values = c("", "", "Cranford","Nezlek", "Omega"),
-      colwidths = c(1, 1,3, 3, 3)
-    ) |>
-    merge_h(part = "header") |>
-    # bold(part = "header") |>
-    align(align = "center", part = "header") 
+  constructs <- c(
+    "Sleep",
+    "Activity",
+    "AffectiveDysregulation",
+    "BehavioralInactivation",
+    "Social"
+  )
   
-  # Identify numeric columns for heatmap
-  num_cols <- 3:11
+  timescales <- c(
+    Day = "Daily",
+    Week = "Weekly",
+    Month = "Monthly"
+  )
   
-  # Heatmap palette
-  heat_palette <- colorRampPalette(c( "#d95f02", "moccasin", "#1b9e77"))
+  methods <- c(
+    "Cranford",
+    "Nezlek",
+    "Nezlek_Extended",
+    "Omega"
+  )
   
-  
-  get_heatmap_colors <- function(x, midpoint = 0.5, na_col = "white") {
+  # Extract individual values safely
+  safe_extract <- function(x, idx) {
+    if (is.null(x) || length(x) < idx) {
+      return(NA_real_)
+    }
     
-    pal <- heat_palette(100)
+    val <- tryCatch(
+      suppressWarnings(as.numeric(x[[idx]])),
+      error = function(e) NA_real_
+    )
     
-    # Handle NA
-    out <- rep(na_col, length(x))
+    if (length(val) != 1 || !is.finite(val)) {
+      return(NA_real_)
+    }
     
-    ok <- !is.na(x)
-    
-    # Rescale so that midpoint maps to 0.5
-    x_rescaled <- scales::rescale_mid(x[ok], mid = midpoint, to = c(0, 1))
-    
-    idx <- pmax(1, pmin(100, round(x_rescaled * 99) + 1))
-    
-    out[ok] <- pal[idx]
-    out
+    round(val, 2)
   }
   
+  # Load results and extract Between/Within reliability
+  read_values <- function(method, timescale, construct) {
+    
+    filename <- switch(
+      method,
+      
+      Cranford = paste0(
+        timescale, "_", construct, "_",
+        scaler, "_", suffix, ".rds"
+      ),
+      
+      Nezlek = paste0(
+        timescale, "_Nez_", construct, "_",
+        scaler, "_", suffix, ".rds"
+      ),
+      
+      Nezlek_Extended = paste0(
+        timescale, "_Nez_", construct, "_",
+        scaler, "_item_", suffix, ".rds"
+      ),
+      
+      Omega = paste0(
+        timescale, "_multi_", construct, "_",
+        scaler, "_", suffix, ".rds"
+      )
+    )
+    
+    obj <- readRDS(file.path(results_dir, filename))
+    
+    if (method == "Cranford") {
+      values <- obj
+      idx <- c(4, 5)
+      
+    } else if (method == "Omega") {
+      values <- tryCatch(
+        obj$result$omega$omega,
+        error = function(e) NULL
+      )
+      idx <- c(2, 1)
+      
+    } else {
+      values <- obj
+      idx <- c(1, 2)
+    }
+    
+    # Between first, Within second
+    vapply(idx, function(i) safe_extract(values, i), numeric(1))
+  }
   
-  for (col in num_cols) {
-    ft <- bg(
+  # Create summary table
+  reliability_summary <- data.frame(
+    Construct = rep(constructs, each = 2),
+    Level = rep(c("Between", "Within"), times = length(constructs))
+  )
+  
+  for (method in methods) {
+    for (time in names(timescales)) {
+      
+      values <- unlist(
+        lapply(constructs, function(con) {
+          read_values(method, timescales[[time]], con)
+        }),
+        use.names = FALSE
+      )
+      
+      col_name <- paste(method, time, sep = "_")
+      reliability_summary[[col_name]] <- values
+    }
+  }
+  
+  # Create flextable
+  ft <- flextable(reliability_summary)
+  
+  # Header labels for each timescale
+  header_labels <- c(
+    "Construct",
+    "Level",
+    rep(c("Day", "Week", "Month"), times = 4)
+  )
+  
+  names(header_labels) <- names(reliability_summary)
+  
+  ft <- set_header_labels(
+    ft,
+    values = header_labels
+  )
+  
+  # Group methods (three timescales per method)
+  ft <- add_header_row(
+    ft,
+    values = c(
+      "", "",
+      "Cranford",
+      "Nezlek",
+      "Nezlek Extended",
+      "Omega"
+    ),
+    colwidths = c(1, 1, 3, 3, 3, 3)
+  )
+  
+  # Merge construct names across Between/Within rows
+  for (i in seq(1, nrow(reliability_summary), by = 2)) {
+    ft <- merge_at(
       ft,
-      j = col,
-      i = seq_len(nrow(reliability_summary)),
-      bg = get_heatmap_colors(reliability_summary[[col]], midpoint = 0.5)
+      i = i:(i + 1),
+      j = 1,
+      part = "body"
     )
   }
   
+  # Heatmap palette
+  heat_palette <- colorRampPalette(
+    c("#d95f02", "moccasin", "#1b9e77")
+  )(101)
   
+  get_heatmap_colors <- function(x, na_col = "white") {
+    
+    out <- rep(na_col, length(x))
+    ok <- is.finite(x)
+    
+    # Fixed scale: 0 = orange, 0.5 = midpoint, 1 = green
+    x_scaled <- pmax(0, pmin(1, x[ok]))
+    idx <- round(x_scaled * 100) + 1
+    
+    out[ok] <- heat_palette[idx]
+    
+    out
+  }
+  
+  # Apply heatmap to all reliability columns
+  for (col in 3:ncol(reliability_summary)) {
+    ft <- bg(
+      ft,
+      j = col,
+      bg = get_heatmap_colors,
+      part = "body"
+    )
+  }
+  
+  # Formatting
+  ft <- bold(ft, part = "header")
+  ft <- align(ft, align = "center", part = "header")
+  ft <- align(ft, j = 3:ncol(reliability_summary),
+              align = "center", part = "body")
+  ft <- valign(ft, valign = "center", part = "body")
   ft <- autofit(ft)
-  return(ft)
+  
+  return(reliability_summary)
 }
-
 
 
 set.seed("12361488")
@@ -384,7 +607,7 @@ run_gen_models <- function(data,
                            id_var = "uid",
                            optimizers = c("nloptwrap", "Nelder_Mead"),
                            REML_list = c(TRUE, FALSE),
-                           save_dir = "/Users/f007qrc/Library/CloudStorage/GoogleDrive-anna.m.langener@dartmouth.edu/My Drive/Darmouth Drive/4_Reliability Project_Data/Results",
+                           save_dir = "/Users/anna/Documents/4_Reliability Project_Data/Results_R",
                            scale_name = "minmax",
                            suffix = "main") {
   
@@ -450,7 +673,7 @@ run_gen_models <- function(data,
         )
         
         # Check if fit converged
-        if (paste(model_result$converged, collapse = " | ") > 0 && !grepl('failed to converge', paste(model_result$converged, collapse = " | "))){
+        if (paste(model_result$converged, collapse = " | ") > 0 | is.null(model_result$converged) && !grepl('failed to converge', paste(model_result$converged, collapse = " | "))){
           message("Converged with optimizer: ", opt, " REML = ", rem)
           fit_success <- TRUE
           break
@@ -494,7 +717,7 @@ run_gen_models <- function(data,
       
     }
     
-    file_path <- "/Users/f007qrc/Library/CloudStorage/GoogleDrive-anna.m.langener@dartmouth.edu/My Drive/Darmouth Drive/4_Reliability Project_Data/Results/Summary2.csv"
+    file_path <- "/Users/anna/Documents/4_Reliability Project_Data/Results_R/Summary2.csv"
     
     write.table(
       summary[i,],
@@ -527,7 +750,7 @@ Test_Retest <- function(data,construct, time_var,uid_var){
 
   formula <- as.formula(paste("resp ~ (1 |", uid_var, ")"))
   
-  ml3_pa<-lmer(formula,data =long,  control = lmerControl(optimizer="Nelder_Mead"))
+  ml3_pa<-lmer(formula,data =long)
   
   print(summary(ml3_pa))
   print(isSingular(ml3_pa, tol = 1e-4))
@@ -600,6 +823,7 @@ GeneralizabilityTheory_Nezlek <- function(data,construct, time_var,uid_var){
   
   ml3_pa<-lmer(formula,long,  control = lmerControl(optimizer="Nelder_Mead"))
   
+  
   print(summary(ml3_pa))
   print(isSingular(ml3_pa, tol = 1e-4))
   print(VarCorr(ml3_pa, tol = 1e-4))
@@ -628,12 +852,247 @@ GeneralizabilityTheory_Nezlek <- function(data,construct, time_var,uid_var){
   
   
   ml3_rel_pa <-  c(rkrn, rcn)
+  print(ml3_rel_pa)
   
   print(round(ml3_rel_pa,2))
   
   return(ml3_rel_pa)
   
 }
+
+GeneralizabilityTheory_Nezlek_Model <- function(data,construct, time_var,uid_var){
+  
+  data[[time_var]] <- ave(seq_along(data[[uid_var]]),data[[uid_var]], FUN = seq_along)
+  
+  long <- reshape(data[,c(uid_var, time_var, construct)], direction ="long", idvar=c(uid_var, time_var), timevar = "item",varying =list(construct), v.names = "resp")
+  long$resp = long$resp * 10
+  
+  formula <- as.formula(
+    paste0("resp ~  (1 | ", uid_var, "/",time_var,")") # resp ~ (1|uid) + (1|time:uid) (time:uid = random intercept for each day for each uid (occasions are nested in people))
+  )
+  
+  #formula <- as.formula(paste("resp ~ (1 |", uid_var, ") + (1 |", uid_var,":",time_var, ")"))
+  
+  ml3_pa<-lmer(formula,long,  control = lmerControl(optimizer="Nelder_Mead"))
+  
+  
+  print(summary(ml3_pa))
+  print(isSingular(ml3_pa, tol = 1e-4))
+  print(VarCorr(ml3_pa, tol = 1e-4))
+  
+  
+  var_ml3_pa <- VarCorr(ml3_pa)
+  ran_eff = ranef((ml3_pa))
+  #print(ranef((ml3_pa)))
+  
+  varP   <- var_ml3_pa[[uid_var]][[1]]  # ID effect (Between subject variation)
+  varOxP <- var_ml3_pa[[paste0(time_var,":",uid_var)]][[1]] # Day:ID effect (random intercept for each day-uid combination -> 0 means no meaningful day to day variation)
+  varE   <- (attributes(var_ml3_pa)$sc)^2 # Residual Variance
+  
+  print(paste("Variance P:",varP))
+  print(paste("Variance PxO:",varOxP))
+  
+  k <- length(unique(long[[time_var]])) # maximum number of observations like in mlr; possibly replace with harmonic mean
+  m <- length(construct)
+  
+  print(paste("Measurement Occasions:",k))
+  print(paste("Items:",m))
+  
+  
+  rkrn <- varP / (varP + varOxP / k + varE / (m * k))
+  rcn  <- varOxP / (varOxP + varE / m)  # Within: Person by occasion/(person by occasion + measurement error), "the within-person reliability indicates how consistent the responses  of the persons are at a given occasion."
+  
+  
+  ml3_rel_pa <-  c(rkrn, rcn)
+  print(ml3_rel_pa)
+  
+  print(round(ml3_rel_pa,2))
+  
+  return(ml3_pa)
+  
+}
+
+GeneralizabilityTheory_Nezlek_Item <- function(data,construct, time_var,uid_var){
+  
+  data[[time_var]] <- ave(seq_along(data[[uid_var]]),data[[uid_var]], FUN = seq_along)
+  
+  long <- reshape(data[,c(uid_var, time_var, construct)], direction ="long", idvar=c(uid_var, time_var), timevar = "item",varying =list(construct), v.names = "resp")
+  long$resp = long$resp * 10
+  
+  formula <- as.formula(
+    paste0("resp ~  (1 | ", uid_var, "/",time_var,") + (1 | ", uid_var, ":item) + (1 | item)") 
+  )
+  
+  #formula <- as.formula(paste("resp ~ (1 |", uid_var, ") + (1 |", uid_var,":",time_var, ")"))
+  
+  ml3_pa<-lmer(formula,long,  control = lmerControl(optimizer="Nelder_Mead"))
+  
+
+  print(summary(ml3_pa))
+  print(isSingular(ml3_pa, tol = 1e-4))
+  print(VarCorr(ml3_pa, tol = 1e-4))
+  
+  
+  var_ml3_pa <- VarCorr(ml3_pa)
+  ran_eff = ranef((ml3_pa))
+  #print(ranef((ml3_pa)))
+  
+  varP   <- var_ml3_pa[[uid_var]][[1]]  # ID effect (Between subject variation)
+  varOxP <- var_ml3_pa[[paste0(time_var,":",uid_var)]][[1]] # Day:ID effect (random intercept for each day-uid combination -> 0 means no meaningful day to day variation)
+  varE   <- (attributes(var_ml3_pa)$sc)^2 # Residual Variance
+  varPxI <- var_ml3_pa[[paste0(uid_var, ":item")]][[1]] # ID:item effect variance
+  
+  
+  print(paste("Variance P:",varP))
+  print(paste("Variance PxO:",varOxP))
+  
+  k <- length(unique(long[[time_var]])) # maximum number of observations like in mlr; possibly replace with harmonic mean
+  m <- length(construct)
+  
+  print(paste("Measurement Occasions:",k))
+  print(paste("Items:",m))
+  
+  
+  rkrn <- (varP + varPxI / m) / (varP + varPxI / m + varOxP / k + varE / (m * k))
+  rcn  <- varOxP / (varOxP + varE / m)  # Within: Person by occasion/(person by occasion + measurement error), "the within-person reliability indicates how consistent the responses  of the persons are at a given occasion."
+  
+  
+  ml3_rel_pa <-  c(rkrn, rcn)
+  
+  print(round(ml3_rel_pa,2))
+  
+  return(ml3_rel_pa)
+  
+}
+
+
+GeneralizabilityTheory_Nezlek_Item_Model <- function(data,construct, time_var,uid_var){
+  
+  data[[time_var]] <- ave(seq_along(data[[uid_var]]),data[[uid_var]], FUN = seq_along)
+  
+  long <- reshape(data[,c(uid_var, time_var, construct)], direction ="long", idvar=c(uid_var, time_var), timevar = "item",varying =list(construct), v.names = "resp")
+  long$resp = long$resp * 10
+  
+  formula <- as.formula(
+    paste0("resp ~  (1 | ", uid_var, "/",time_var,") + (1 | ", uid_var, ":item) + (1 | item)") 
+  )
+  
+  #formula <- as.formula(paste("resp ~ (1 |", uid_var, ") + (1 |", uid_var,":",time_var, ")"))
+  
+  ml3_pa<-lmer(formula,long,  control = lmerControl(optimizer="Nelder_Mead"))
+  
+  
+  print(summary(ml3_pa))
+  print(isSingular(ml3_pa, tol = 1e-4))
+  print(VarCorr(ml3_pa, tol = 1e-4))
+  
+  
+  var_ml3_pa <- VarCorr(ml3_pa)
+  ran_eff = ranef((ml3_pa))
+  #print(ranef((ml3_pa)))
+  
+  varP   <- var_ml3_pa[[uid_var]][[1]]  # ID effect (Between subject variation)
+  varOxP <- var_ml3_pa[[paste0(time_var,":",uid_var)]][[1]] # Day:ID effect (random intercept for each day-uid combination -> 0 means no meaningful day to day variation)
+  varE   <- (attributes(var_ml3_pa)$sc)^2 # Residual Variance
+  varPxI <- var_ml3_pa[[paste0(uid_var, ":item")]][[1]] # ID:item effect variance
+  varI <- var_ml3_pa[["item"]][[1]]
+  
+  print(paste("Variance P:",varP))
+  print(paste("Variance PxO:",varOxP))
+  
+  k <- length(unique(long[[time_var]])) # maximum number of observations like in mlr; possibly replace with harmonic mean
+  m <- length(construct)
+  
+  print(paste("Measurement Occasions:",k))
+  print(paste("Items:",m))
+  
+  
+  rkrn <- (varP + varPxI / m) / (varP + varPxI / m + varOxP / k + varE / (m * k))
+  rcn  <- varOxP / (varOxP + varE / m)  # Within: Person by occasion/(person by occasion + measurement error), "the within-person reliability indicates how consistent the responses  of the persons are at a given occasion."
+  
+  
+  ml3_rel_pa <-  c(rkrn, rcn)
+  
+  print(round(ml3_rel_pa,2))
+  
+  return(ml3_pa)
+  
+}
+
+
+
+GeneralizabilityTheory_Nezlek_Item_Test <- function(data,construct, time_var,uid_var){
+  
+  data[[time_var]] <- ave(seq_along(data[[uid_var]]),data[[uid_var]], FUN = seq_along)
+  
+  long <- reshape(data[,c(uid_var, time_var, construct)], direction ="long", idvar=c(uid_var, time_var), timevar = "item",varying =list(construct), v.names = "resp")
+  long$resp = long$resp * 10
+  
+  formula <- as.formula(
+    paste0("resp ~  (1 | ", uid_var, "/",time_var,") + (1 | ", uid_var, ":item)") 
+  )
+  
+  #formula <- as.formula(paste("resp ~ (1 |", uid_var, ") + (1 |", uid_var,":",time_var, ")"))
+  
+  ml3_pa<-lmer(formula,long,  control = lmerControl(optimizer="Nelder_Mead"))
+  
+  
+  print(summary(ml3_pa))
+  print(isSingular(ml3_pa, tol = 1e-4))
+  print(VarCorr(ml3_pa, tol = 1e-4))
+  
+  
+  var_ml3_pa <- VarCorr(ml3_pa)
+  ran_eff = ranef((ml3_pa))
+  #print(ranef((ml3_pa)))
+  
+  varP   <- var_ml3_pa[[uid_var]][[1]]  # ID effect (Between subject variation)
+  varOxP <- var_ml3_pa[[paste0(time_var,":",uid_var)]][[1]] # Day:ID effect (random intercept for each day-uid combination -> 0 means no meaningful day to day variation)
+  varE   <- (attributes(var_ml3_pa)$sc)^2 # Residual Variance
+  varPxI <- var_ml3_pa[[paste0(uid_var, ":item")]][[1]] # ID:item effect variance
+  
+  
+  print(paste("Variance P:",varP))
+  print(paste("Variance PxO:",varOxP))
+  
+  k <- length(unique(long[[time_var]])) # maximum number of observations like in mlr; possibly replace with harmonic mean
+  m <- length(construct)
+  
+  print(paste("Measurement Occasions:",k))
+  print(paste("Items:",m))
+  
+  
+  # Total variance of the person-level composite
+  total_var <- varP + varPxI / m +
+    varOxP / k + varE / (m * k)
+  
+  # Original Extended Nezlek:
+  # Stable person x item differences count as reliable
+  rkrn <- (varP + varPxI / m) / total_var
+  
+  # Alternative: only common person variance is reliable
+  rkrn_common <- varP / total_var
+  
+  # Contribution of stable person x item differences
+  contribution_PxI <- (varPxI / m) / total_var
+  
+  # Within-person reliability (unchanged)
+  rcn <- varOxP / (varOxP + varE / m)
+  
+  # Return all results
+  ml3_rel_pa <- c(
+    RKRn = rkrn,
+    RCn = rcn,
+    RKRn_common = rkrn_common,
+    Contribution_PxI = contribution_PxI
+  )
+  
+  print(round(ml3_rel_pa, 3))
+  
+  return(ml3_rel_pa)
+  
+}
+
 
 GeneralizabilityTheory <- function(data,construct, time_var,uid_var,REML_YN, optimizer = "nloptwrap"){
   
@@ -671,6 +1130,8 @@ GeneralizabilityTheory <- function(data,construct, time_var,uid_var,REML_YN, opt
   #test1 <- lmer(formula, data = long)
   test1 <- lmer(formula, data = long, REML = REML_YN, control = lmerControl(optimizer=optimizer)) #nloptwrap, #bobyqa, #nlminb
   print(summary(test1))
+
+
   #print(ranef((test1)))
 
   test <- VarCorr(test1)
@@ -731,6 +1192,9 @@ GeneralizabilityTheory <- function(data,construct, time_var,uid_var,REML_YN, opt
     converged    = conv,
     is_singular  = isSingular(test1, tol = 1e-4)
   ))
+  
+  
+  
 # 
 # 
 #  vc <- lme4::VarCorr(test1)

@@ -3,12 +3,8 @@
 ######## Reliability Project Try Out #########
 ##############################################
 
-USE_NOISE <- TRUE  # set to FALSE to use the non-noise folder
-BASE_DIR <- if (USE_NOISE) {
-  "/Users/f007qrc/Library/CloudStorage/GoogleDrive-anna.m.langener@dartmouth.edu/My Drive/Darmouth Drive/4_Reliability Project_DataNoise"
-} else {
-  "/Users/f007qrc/Library/CloudStorage/GoogleDrive-anna.m.langener@dartmouth.edu/My Drive/Darmouth Drive/4_Reliability Project_Data"
-}
+BASE_DIR <- "/Users/anna/Documents/4_Reliability Project_Data"
+
 
 library(lme4)
 library(ggplot2)
@@ -22,8 +18,6 @@ library(gridExtra)
 
 source("Helper_Functions.R")         
 
-
-length(unique(data_daily$uid))
 
 # ---- Correlation Analyses ----
 scaler = "Standard"
@@ -152,8 +146,7 @@ library(future.apply)
 scalers <- c("Standard", "Log_Standard", "MinMax", "Log_MinMax")
 suffixes <- c("main", "imp")
 combos <- expand.grid(scaler = scalers, suffix = suffixes, stringsAsFactors = FALSE)
-scalers <- c("Standard")
-suffixes <- c("main")
+
 
 # Plan for parallel execution
 plan(multisession, workers = 12)  # adjust workers to your CPU cores
@@ -335,8 +328,8 @@ for(scaler in c("Standard", "Log_Standard", "MinMax", "Log_MinMax")){
 #------- 3) Generalizability Theory [Nezlek, 3x multilevel model, Leertrouwer and Sebas Code is the Same]----------   
 # within: "internal consistency of a set of responses collected each measurement occasion, e.g., each day within the context of a daily diary study)""
 
-scaler = "Standard"
-suffix = "imp"
+scaler = "Log_MinMax" #"Standard", "Log_Standard", "MinMax", "Log_MinMax"
+suffix = "imp" #"main", "imp"
 
 data_daily <- read.csv(paste0(BASE_DIR, "/Daily_Cleaned_Dataset_", scaler, "_Complete.csv"))
 data_weekly <- read.csv(paste0(BASE_DIR, "/Weekly_Cleaned_Dataset_", scaler, "_Complete.csv"))
@@ -361,7 +354,9 @@ if(suffix == "imp"){
   Social <- c('audio_convo_duration_ep_0', 'audio_convo_num_ep_0','call_in_duration_ep_0', 'call_in_num_ep_0', 'call_out_duration_ep_0', 'call_out_num_ep_0', 'sms_in_num_ep_0', 'sms_out_num_ep_0')
 }
 
-setwd(paste0(BASE_DIR, "/Results"))
+setwd(paste0(BASE_DIR, "/Results_R"))
+
+GeneralizabilityTheory(data_daily,Activity,"day","uid", REML_YN = T) 
 
 timescale = "Daily"
 Sleep_Nez_d <- GeneralizabilityTheory_Nezlek(data_daily,Sleep,"day","uid") #0.93, 0 # singular
@@ -403,11 +398,87 @@ saveRDS(AffectiveDysregulation_Nez_m, paste0(timescale, "_Nez_AffectiveDysregula
 saveRDS(BehavioralInactivation_Nez_m, paste0(timescale, "_Nez_BehavioralInactivation_", scaler, "_", suffix, ".rds"))
 saveRDS(Social_Nez_m, paste0(timescale, "_Nez_Social_", scaler, "_", suffix, ".rds"))
 
+########### Nezlek + Item Term ################
+
+scaler = "Standard" #"Standard", "Log_Standard", "MinMax", "Log_MinMax"
+suffix = "item_imp" #"item_main", "item_imp"
+
+
+data_daily <- read.csv(paste0(BASE_DIR, "/Daily_Cleaned_Dataset_", scaler, "_Complete.csv"))
+data_weekly <- read.csv(paste0(BASE_DIR, "/Weekly_Cleaned_Dataset_", scaler, "_Complete.csv"))
+data_monthly <- read.csv(paste0(BASE_DIR, "/Monthly_Cleaned_Dataset_", scaler, "_Complete.csv"))
+
+
+if(suffix == "item_main"){
+  Sleep <- c('gm_sleep_duration', 'gm_sleep_duration_awake','gm_sleep_duration_deep', 'gm_sleep_duration_rem',"sleep_duration")
+  Activity <- c('gm_dailies_step', 'step_count2',  'garmin_steps', 'act_still_ep_0', 'gm_dailies_active_kcal', 'gm_dailies_active_sec', 'gm_dailies_distance', 'gm_dailies_moderate_sec')
+  AffectiveDysregulation <- c ('garmin_hrv_mean_ep_0', 'gm_dailies_activity_stress_duration','gm_dailies_average_stress', 'garmin_stress_mean_ep_0','gm_dailies_high_stress_duration', 'gm_dailies_low_stress_duration','gm_dailies_max_stress', 'gm_dailies_medium_stress_duration')
+  BehavioralInactivation <- c('unlock_duration_ep_0', 'unlock_num_ep_0', 'home_ep_0', 'loc_visit_num_ep_0', 'loc_dist_ep_0')
+  Social <- c('audio_convo_duration_ep_0', 'audio_convo_num_ep_0','call_in_duration_ep_0', 'call_in_num_ep_0', 'call_out_duration_ep_0', 'call_out_num_ep_0', 'sms_in_num_ep_0', 'sms_out_num_ep_0')
+  
+}
+
+if(suffix == "item_imp"){
+  # Remove negative items
+  Sleep <- c('gm_sleep_duration', 'gm_sleep_duration_rem',"sleep_duration") # 2 removed
+  Activity <- c('gm_dailies_step', 'step_count2',  'garmin_steps', 'act_still_ep_0', 'gm_dailies_active_kcal', 'gm_dailies_active_sec', 'gm_dailies_distance', 'gm_dailies_moderate_sec')
+  AffectiveDysregulation <- c ('garmin_hrv_mean_ep_0','gm_dailies_average_stress', 'garmin_stress_mean_ep_0','gm_dailies_high_stress_duration','gm_dailies_max_stress', 'gm_dailies_medium_stress_duration') # 2 removed
+  BehavioralInactivation <- c('unlock_duration_ep_0', 'home_ep_0', 'loc_visit_num_ep_0', 'loc_dist_ep_0') #unlock numeric removed
+  Social <- c('audio_convo_duration_ep_0', 'audio_convo_num_ep_0','call_in_duration_ep_0', 'call_in_num_ep_0', 'call_out_duration_ep_0', 'call_out_num_ep_0', 'sms_in_num_ep_0', 'sms_out_num_ep_0')
+}
+
+setwd(paste0(BASE_DIR, "/Results_R"))
+
+timescale = "Daily"
+Sleep_Nez_item_d <- GeneralizabilityTheory_Nezlek_Item(data_daily,Sleep,"day","uid") #0.93, 0 # singular
+Activity_Nez_item_d <- GeneralizabilityTheory_Nezlek_Item(data_daily,Activity,"day","uid") #0.96, 0 # singular
+AffectiveDysregulation_Nez_item_d <- GeneralizabilityTheory_Nezlek_Item(data_daily,AffectiveDysregulation,"day","uid") # 0.97, 0 # singular
+BehavioralInactivation_Nez_item_d <- GeneralizabilityTheory_Nezlek_Item(data_daily,BehavioralInactivation,"day","uid") # singular
+Social_Nez_item_d <- GeneralizabilityTheory_Nezlek_Item(data_daily,Social,"day","uid")#0.99, 0.13 # no problem
+
+saveRDS(Sleep_Nez_item_d, paste0(timescale, "_Nez_Sleep_", scaler, "_", suffix, ".rds"))
+saveRDS(Activity_Nez_item_d, paste0(timescale, "_Nez_Activity_", scaler, "_", suffix, ".rds"))
+saveRDS(AffectiveDysregulation_Nez_item_d, paste0(timescale, "_Nez_AffectiveDysregulation_", scaler, "_", suffix, ".rds"))
+saveRDS(BehavioralInactivation_Nez_item_d, paste0(timescale, "_Nez_BehavioralInactivation_", scaler, "_", suffix, ".rds"))
+saveRDS(Social_Nez_item_d, paste0(timescale, "_Nez_Social_", scaler, "_", suffix, ".rds"))
+
+timescale = "Weekly"
+Sleep_Nez_item_w <-GeneralizabilityTheory_Nezlek_Item(data_weekly,Sleep,"week_num","uid") #0.93, 0 # singular
+Activity_Nez_item_w <- GeneralizabilityTheory_Nezlek_Item(data_weekly,Activity,"week_num","uid") #0.96, 0 # singular
+AffectiveDysregulation_Nez_item_w <- GeneralizabilityTheory_Nezlek_Item(data_weekly,AffectiveDysregulation,"week_num","uid") # 0.97, 0 # singular
+BehavioralInactivation_Nez_item_w <-GeneralizabilityTheory_Nezlek_Item(data_weekly,BehavioralInactivation,"week_num","uid") # singular
+Social_Nez_item_w <- GeneralizabilityTheory_Nezlek_Item(data_weekly,Social,"week_num","uid")#0.99, 0.13 # no problem
+
+saveRDS(Sleep_Nez_item_w, paste0(timescale, "_Nez_Sleep_", scaler, "_", suffix, ".rds"))
+saveRDS(Activity_Nez_item_w, paste0(timescale, "_Nez_Activity_", scaler, "_", suffix, ".rds"))
+saveRDS(AffectiveDysregulation_Nez_item_w, paste0(timescale, "_Nez_AffectiveDysregulation_", scaler, "_", suffix, ".rds"))
+saveRDS(BehavioralInactivation_Nez_item_w, paste0(timescale, "_Nez_BehavioralInactivation_", scaler, "_", suffix, ".rds"))
+saveRDS(Social_Nez_item_w, paste0(timescale, "_Nez_Social_", scaler, "_", suffix, ".rds"))
+
+timescale = "Monthly"
+Sleep_Nez_item_m <-GeneralizabilityTheory_Nezlek_Item(data_monthly,Sleep,"month_num","uid") 
+Activity_Nez_item_m <- GeneralizabilityTheory_Nezlek_Item(data_monthly,Activity,"month_num","uid") 
+AffectiveDysregulation_Nez_item_m <- GeneralizabilityTheory_Nezlek_Item(data_monthly,AffectiveDysregulation,"month_num","uid") 
+BehavioralInactivation_Nez_item_m <-GeneralizabilityTheory_Nezlek_Item(data_monthly,BehavioralInactivation,"month_num","uid")
+Social_Nez_item_m <- GeneralizabilityTheory_Nezlek_Item(data_monthly,Social,"month_num","uid")
+
+
+saveRDS(Sleep_Nez_item_m, paste0(timescale, "_Nez_Sleep_", scaler, "_", suffix, ".rds"))
+saveRDS(Activity_Nez_item_m, paste0(timescale, "_Nez_Activity_", scaler, "_", suffix, ".rds"))
+saveRDS(AffectiveDysregulation_Nez_item_m, paste0(timescale, "_Nez_AffectiveDysregulation_", scaler, "_", suffix, ".rds"))
+saveRDS(BehavioralInactivation_Nez_item_m, paste0(timescale, "_Nez_BehavioralInactivation_", scaler, "_", suffix, ".rds"))
+saveRDS(Social_Nez_item_m, paste0(timescale, "_Nez_Social_", scaler, "_", suffix, ".rds"))
+
+
+
+
+
+
 
 #------- 4) Multilevel Confirmatory Factor Analysis (Nicholas) ---------- 
 
-scaler = "MinMax"
-suffix = "main"
+scaler = "Standard"
+suffix = "imp"
 
 data_daily <- read.csv(paste0(BASE_DIR, "/Daily_Cleaned_Dataset_", scaler, "_Complete.csv"))
 data_weekly <- read.csv(paste0(BASE_DIR, "/Weekly_Cleaned_Dataset_", scaler, "_Complete.csv"))
@@ -439,6 +510,7 @@ Sleep_omega_day = c(NA,NA) # If no solution was found we change to NA
 Activity_omega_day <- multilevel.omega(data_daily[, Activity], cluster = data_daily$uid, missing = "listwise",optim.method = c("nlminb")) # 0.73, 0.68 (cautious interpretation)
 AffectiveDysregulation_omega_day <- multilevel.omega(data_daily[, AffectiveDysregulation], cluster = data_daily$uid, missing = "listwise", optim.method = c("nlminb")) 
 BehavioralInactivation_omega_day <- multilevel.omega(data_daily[, BehavioralInactivation], cluster = data_daily$uid, missing = "listwise")
+BehavioralInactivation_omega_day = c(NA,NA) 
 Social_omega_day <- multilevel.omega(data_daily[, Social], cluster = data_daily$uid, missing = "listwise") # 0.48, 0.58 # no problem
 
 saveRDS(Sleep_omega_day, paste0(timescale, "_multi_Sleep_", scaler, "_", suffix, ".rds"))
@@ -449,9 +521,11 @@ saveRDS(Social_omega_day, paste0(timescale, "_multi_Social_", scaler, "_", suffi
 
 timescale = "Weekly"
 Sleep_omega_week <- multilevel.omega(data_weekly[, Sleep], cluster = data_weekly$uid, missing = "listwise",nrep = 100000, optim.method = c("nlminb"))# No solution (implausible values)
+Sleep_omega_week = c(NA,NA) 
 Activity_omega_week <- multilevel.omega(data_weekly[, Activity], cluster = data_weekly$uid, missing = "listwise") # (cautious interpretation)
 AffectiveDysregulation_omega_week <- multilevel.omega(data_weekly[, AffectiveDysregulation], cluster = data_weekly$uid, missing = "listwise") 
 BehavioralInactivation_omega_week <- multilevel.omega(data_weekly[, BehavioralInactivation], cluster = data_weekly$uid, missing = "listwise",optim.method = c("nlminb")) 
+BehavioralInactivation_omega_week = c(NA,NA) 
 Social_omega_week <- multilevel.omega(data_weekly[, Social], cluster = data_weekly$uid, missing = "listwise")
 
 saveRDS(Sleep_omega_week, paste0(timescale, "_multi_Sleep_", scaler, "_", suffix, ".rds"))
@@ -463,9 +537,11 @@ saveRDS(Social_omega_week, paste0(timescale, "_multi_Social_", scaler, "_", suff
 timescale = "Monthly"
 
 Sleep_omega_month <- multilevel.omega(data_monthly[, Sleep], cluster = data_monthly$uid, missing = "listwise",nrep = 100000, optim.method = c("nlminb")) # No solution (implausible values)
+Sleep_omega_month = c(NA,NA) 
 Activity_omega_month <- multilevel.omega(data_monthly[, Activity], cluster = data_monthly$uid, missing = "listwise") #(cautious interpretation)
 AffectiveDysregulation_omega_month <- multilevel.omega(data_monthly[, AffectiveDysregulation], cluster = data_monthly$uid, missing = "listwise") 
 BehavioralInactivation_omega_month <- multilevel.omega(data_monthly[, BehavioralInactivation], cluster = data_monthly$uid, missing = "listwise",optim.method = c("nlminb")) # cautious interpretation
+BehavioralInactivation_omega_month = c(NA,NA) 
 Social_omega_month <- multilevel.omega(data_monthly[, Social], cluster = data_monthly$uid, missing = "listwise") 
 
 saveRDS(Sleep_omega_month, paste0(timescale, "_multi_Sleep_", scaler, "_", suffix, ".rds"))
@@ -475,143 +551,45 @@ saveRDS(BehavioralInactivation_omega_month, paste0(timescale, "_multi_Behavioral
 saveRDS(Social_omega_month, paste0(timescale, "_multi_Social_", scaler, "_", suffix, ".rds"))
 
 
+#######################
+
+# Inspect reasons for differences:
+# No drop
+Activity_omega_day <- multilevel.omega(data_daily[, Activity], cluster = data_daily$uid, missing = "listwise",optim.method = c("nlminb")) # 0.73, 0.68 (cautious interpretation)
+
+#Drop
+Social_omega_day <- multilevel.omega(data_daily[, Social], cluster = data_daily$uid, missing = "listwise") # 0.48, 0.58 # no problem
+
+
+
+# The difference is primarily attributable to the estimation method (MINRES vs. ML), 
+# rather than the multilevel structure or cross-level loading constraints.
+
+
+# Activity: A relatively dominant common factor exists. Different estimation methods produce similar factor loadings and similar reliability estimates.
+
+
+
+# Social: Several largely independent behavioral dimensions exist. 
+# Different estimation methods identify different factors and produce substantially different reliability estimates.
+####
 
 
 ##### Load results:
-setwd(paste0(BASE_DIR, "/Results"))
+setwd(paste0(BASE_DIR, "/Results_R"))
 
 # log
 # Standard_main, Log_Standard_main, MinMax_main, Log_MinMax_main
 # Standard_imp, Log_Standard_imp, MinMax_imp, Log_MinMax_imp
 
-scaler <- c("Standard")
+scaler <- c("MinMax")
 suffix <- c("main")
+
+create_table_imp(scaler, suffix)
 
 create_table(scaler, suffix)
 
-setwd(paste0(BASE_DIR, "/Results"))
-  
-suffixes   <- c("_d", "_w", "_m")
-prefixes <- c("Daily", "Weekly", "Monthly")
-  
-for (i in seq_along(prefixes)) {
-    for (con in c("Sleep","Activity","AffectiveDysregulation","BehavioralInactivation","Social")) {
-      assign(
-        paste0(con, "_Gen", suffixes[i]),
-        readRDS(paste0(prefixes[i], "_", con, "_",scaler, "_", suffix, ".rds")),
-        envir = .GlobalEnv
-      )
-    }
-  }
-  
-timescales <- c("Daily", "Weekly", "Monthly")
-suffixes   <- c("_d", "_w", "_m")
-constructs <- c("Sleep","Activity","AffectiveDysregulation","BehavioralInactivation","Social")
-
-for (i in seq_along(timescales)) {
-  for (con in constructs) {
-    assign(
-      paste0(con, "_Nez", suffixes[i]),
-      readRDS(paste0(timescales[i], "_Nez_", con, "_", scaler, "_", suffix, ".rds")),
-      envir = .GlobalEnv
-    )
-  }
-}
-
-timescales <- c("Daily", "Weekly", "Monthly")
-suffixes   <- c("_day", "_week", "_month")
-constructs <- c("Sleep","Activity","AffectiveDysregulation","BehavioralInactivation","Social")
-
-for (i in seq_along(timescales)) {
-  for (con in constructs) {
-    assign(
-      paste0(con, "_omega", suffixes[i]),
-      readRDS(paste0(timescales[i], "_multi_", con, "_", scaler, "_", suffix, ".rds")),
-      envir = .GlobalEnv
-    )
-  }
-}
-
-
-
-safe_omega <- function(obj, idx, digits = 2) {
-  tryCatch({
-    val <- obj$result$omega$omega[idx]
-    if (is.na(val)) NA else round(val, digits)
-  }, error = function(e) NA)
-}
-
-# ----- Overview -----
-
-# Create summary data.frame
-reliability_summary <- data.frame(
-  "Construct" = rep(c("Sleep","Activity","AffectiveDysregulation","BehavioralInactivation","Social"), each = 2),
-  "Level" = rep(c("Between","Within"), times = 5),
-  "Cranford_Day" = c(
-    round(Sleep_Gen_d[4],2), round(Sleep_Gen_d[5],2),
-    round(Activity_Gen_d[4],2), round(Activity_Gen_d[5],2),
-    round(AffectiveDysregulation_Gen_d[4],2), round(AffectiveDysregulation_Gen_d[5],2),
-    round(BehavioralInactivation_Gen_d[4],2), round(BehavioralInactivation_Gen_d[5],2),
-    round(Social_Gen_d[4],2), round(Social_Gen_d[5],2)
-  ),
-  "Cranford_Week" = c(
-    round(Sleep_Gen_w[4],2), round(Sleep_Gen_w[5],2),
-    round(Activity_Gen_w[4],2), round(Activity_Gen_w[5],2),
-    round(AffectiveDysregulation_Gen_w[4],2), round(AffectiveDysregulation_Gen_w[5],2),
-    round(BehavioralInactivation_Gen_w[4],2), round(BehavioralInactivation_Gen_w[5],2),
-    round(Social_Gen_w[4],2), round(Social_Gen_w[5],2)
-  ),
-  "Cranford_Month" = c(
-    round(Sleep_Gen_m[4],2), round(Sleep_Gen_m[5],2),
-    round(Activity_Gen_m[4],2), round(Activity_Gen_m[5],2),
-    round(AffectiveDysregulation_Gen_m[4],2), round(AffectiveDysregulation_Gen_m[5],2),
-    round(BehavioralInactivation_Gen_m[4],2), round(BehavioralInactivation_Gen_m[5],2),
-    round(Social_Gen_m[4],2), round(Social_Gen_m[5],2)
-  ),
-  "Nezlek_Day" = c(
-    round(Sleep_Nez_d[1],2), round(Sleep_Nez_d[2],2),
-    round(Activity_Nez_d[1],2), round(Activity_Nez_d[2],2),
-    round(AffectiveDysregulation_Nez_d[1],2), round(AffectiveDysregulation_Nez_d[2],2),
-    round(BehavioralInactivation_Nez_d[1],2), round(BehavioralInactivation_Nez_d[2],2),
-    round(Social_Nez_d[1],2), round(Social_Nez_d[2],2)
-  ),
-  "Nezlek_Week" = c(
-    round(Sleep_Nez_w[1],2), round(Sleep_Nez_w[2],2),
-    round(Activity_Nez_w[1],2), round(Activity_Nez_w[2],2),
-    round(AffectiveDysregulation_Nez_w[1],2), round(AffectiveDysregulation_Nez_w[2],2),
-    round(BehavioralInactivation_Nez_w[1],2), round(BehavioralInactivation_Nez_w[2],2),
-    round(Social_Nez_w[1],2), round(Social_Nez_w[2],2)
-  ),
-  "Nezlek_Month" = c(
-    round(Sleep_Nez_m[1],2), round(Sleep_Nez_m[2],2),
-    round(Activity_Nez_m[1],2), round(Activity_Nez_m[2],2),
-    round(AffectiveDysregulation_Nez_m[1],2), round(AffectiveDysregulation_Nez_m[2],2),
-    round(BehavioralInactivation_Nez_m[1],2), round(BehavioralInactivation_Nez_m[2],2),
-    round(Social_Nez_m[1],2), round(Social_Nez_m[2],2)
-  ),
-  "Omega_Day" = c(
-    safe_omega(Sleep_omega_day, 2), safe_omega(Sleep_omega_day, 1),
-    safe_omega(Activity_omega_day, 2), safe_omega(Activity_omega_day, 1),
-    safe_omega(AffectiveDysregulation_omega_day, 2), safe_omega(AffectiveDysregulation_omega_day, 1),
-    safe_omega(BehavioralInactivation_omega_day, 2), safe_omega(BehavioralInactivation_omega_day, 1),
-    safe_omega(Social_omega_day, 2), safe_omega(Social_omega_day, 1)
-  ),
-  "Omega_Week" = c(
-    safe_omega(Sleep_omega_week, 2), safe_omega(Sleep_omega_week, 1),
-    safe_omega(Activity_omega_week, 2), safe_omega(Activity_omega_week, 1),
-    safe_omega(AffectiveDysregulation_omega_week, 2), safe_omega(AffectiveDysregulation_omega_week, 1),
-    safe_omega(BehavioralInactivation_omega_week, 2), safe_omega(BehavioralInactivation_omega_week, 1),
-    safe_omega(Social_omega_week, 2), safe_omega(Social_omega_week, 1)
-  ),
-  "Omega_Month" = c(
-    safe_omega(Sleep_omega_month, 2), safe_omega(Sleep_omega_month, 1),
-    safe_omega(Activity_omega_month, 2), safe_omega(Activity_omega_month, 1),
-    safe_omega(AffectiveDysregulation_omega_month, 2), safe_omega(AffectiveDysregulation_omega_month, 1),
-    safe_omega(BehavioralInactivation_omega_month, 2), safe_omega(BehavioralInactivation_omega_month, 1),
-    safe_omega(Social_omega_month, 2), safe_omega(Social_omega_month, 1)
-  )
-)
-
+reliability_summary = return_summary(scaler, suffix)
 
 ## Abstract & Summary values
 sapply(reliability_summary[reliability_summary$Level == "Between",], function(x) c(min = min(x, na.rm = TRUE),
@@ -627,25 +605,25 @@ reliability_summary <- reliability_summary %>%
 
 reliability_summary[reliability_summary$Level == "Between",]
 
-min(reliability_summary[reliability_summary$Level == "Between",c(3:11)], na.rm = TRUE)
-max(reliability_summary[reliability_summary$Level == "Between",c(3:11)], na.rm = TRUE)
+min(reliability_summary[reliability_summary$Level == "Between",c(3:14)], na.rm = TRUE)
+max(reliability_summary[reliability_summary$Level == "Between",c(3:14)], na.rm = TRUE)
 mean(
-  unlist(reliability_summary[reliability_summary$Level == "Between", 3:11]),
+  unlist(reliability_summary[reliability_summary$Level == "Between", 3:14]),
   na.rm = TRUE
 )
 
 mean(
-  unlist(reliability_summary[reliability_summary$Level == "Within" & !reliability_summary$Construct == "Activity", 3:11]),
+  unlist(reliability_summary[reliability_summary$Level == "Between" & reliability_summary$Construct == "Activity", 3:14]),
   na.rm = TRUE
 )
 
 min(
-  unlist(reliability_summary[reliability_summary$Level == "Within" & !reliability_summary$Construct == "Activity", 3:11]),
+  unlist(reliability_summary[reliability_summary$Level == "Between" & reliability_summary$Construct == "Activity", 3:14]),
   na.rm = TRUE
 )
 
 max(
-  unlist(reliability_summary[reliability_summary$Level == "Within" & !reliability_summary$Construct == "Activity", 3:11]),
+  unlist(reliability_summary[reliability_summary$Level == "Within" & reliability_summary$Construct == "Activity", 3:14]),
   na.rm = TRUE
 )
 
@@ -858,8 +836,8 @@ pretty_names <- c(
   sms_out_num_ep_0 = "Outgoing SMS Count (Phone)"
 )
 
-results_df <- long_data %>%
-  mutate(variable = recode(Variable, !!!pretty_names))
+# results_df <- long_data %>%
+#   mutate(variable = recode(Variable, !!!pretty_names))
 
 
 
@@ -1051,3 +1029,4 @@ plot_stress <- arrangeGrob(p_stress, table_stress, ncol = 1, heights = c(3,1))
 plot = grid.arrange(plot_steps, plot_stress, ncol = 2)
 
 ggsave("Figures/interrater.jpg", plot = plot, width = 11, height = 5)
+

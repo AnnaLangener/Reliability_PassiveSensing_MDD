@@ -13,13 +13,14 @@ library(dplyr)
 library(psych)
 library(hrbrthemes)
 knitr::opts_chunk$set(echo = TRUE)
-setwd("/Users/f007qrc/Library/CloudStorage/GoogleDrive-anna.m.langener@dartmouth.edu/My Drive/Darmouth Drive/4_Reliability Project_Data")
+setwd("/Users/anna/Documents/4_Reliability Project_Data")
 data = read.csv("complete_feat_dataset.csv")[-1]
-data_log <- read.csv("/Users/f007qrc/Library/CloudStorage/GoogleDrive-anna.m.langener@dartmouth.edu/My Drive/Darmouth Drive/4_Reliability Project_Data/Weekly_Cleaned_Dataset_Log_Standard_Complete.csv")
+data_log <- read.csv("/Users/anna/Documents/4_Reliability Project_Data/Weekly_Cleaned_Dataset_Log_Standard_Complete.csv")
 
 
-data_standard =read.csv("/Users/f007qrc/Library/CloudStorage/GoogleDrive-anna.m.langener@dartmouth.edu/My Drive/Darmouth Drive/4_Reliability Project_Data/Weekly_Cleaned_Dataset_Standard_Complete.csv")
+data_standard =read.csv("/Users/anna/Documents/4_Reliability Project_Data/Weekly_Cleaned_Dataset_Standard_Complete.csv")
 
+data_minmax =read.csv("/Users/anna/Documents/4_Reliability Project_Data/Weekly_Cleaned_Dataset_MinMax_Complete.csv")
 
 # Add random noise
 # Columns to exclude from adding noise
@@ -98,36 +99,6 @@ describe(data)
 ## Viz of Data
 ### Vairables available multiple times a day
 ```{r}
-subset <- data_standard[,colnames(data_standard) %in% AffectiveDysregulation]
-
-subset <- data[,colnames(data) %in% AffectiveDysregulation]
-subset <- data_log[,colnames(data_log) %in% AffectiveDysregulation]
-
-
-###
-subset <- data_standard[,colnames(data_standard) %in% Sleep]
-
-
-
-Sleep <- c('gm_sleep_duration', 'gm_sleep_duration_awake','gm_sleep_duration_deep', 'gm_sleep_duration_rem',"sleep_duration")
-Activity <- c('gm_dailies_step', 'step_count2',  'garmin_steps', 'act_still_ep_0', 'gm_dailies_active_kcal', 'gm_dailies_active_sec', 'gm_dailies_distance', 'gm_dailies_moderate_sec')
-AffectiveDysregulation <- c ('garmin_hrv_mean_ep_0', 'gm_dailies_activity_stress_duration','gm_dailies_average_stress', 'garmin_stress_mean_ep_0','gm_dailies_high_stress_duration', 'gm_dailies_low_stress_duration','gm_dailies_max_stress', 'gm_dailies_medium_stress_duration')
-BehavioralInactivation <- c('unlock_duration_ep_0', 'unlock_num_ep_0', 'home_ep_0', 'loc_visit_num_ep_0', 'loc_dist_ep_0')
-Social <- c('audio_convo_duration_ep_0', 'audio_convo_num_ep_0','call_in_duration_ep_0', 'call_in_num_ep_0', 'call_out_duration_ep_0', 'call_out_num_ep_0', 'sms_in_num_ep_0', 'sms_out_num_ep_0')
-
-long_subset <- pivot_longer(
-  subset,
-  cols = everything(),
-  names_to = "variable",
-  values_to = "values"
-)
-
-ggplot(long_subset, aes (x = values)) +
-      geom_histogram(aes(y = ..density..), alpha = 0.7, fill = "#333333") + 
-      geom_density(alpha = 0.5) +
-      facet_wrap(vars(variable), scales = "free")+
-  theme_ipsum()
-
 
 library(dplyr)
 library(tidyr)
@@ -146,7 +117,7 @@ constructs <- list(
 # Combine all variables into one long dataframe with construct column
 long_data <- bind_rows(
   lapply(names(constructs), function(cons) {
-    subset <- data_standard[, colnames(data_standard) %in% constructs[[cons]], drop = FALSE]
+    subset <- data_minmax[, colnames(data_minmax) %in% constructs[[cons]], drop = FALSE]
     long <- pivot_longer(subset, cols = everything(), names_to = "variable", values_to = "values")
     long$construct <- cons
     long
@@ -224,8 +195,8 @@ p =ggplot(long_data, aes(x = values, y = variable, fill = ..x..)) +
 setwd(dirname(rstudioapi::getActiveDocumentContext()$path))
 
 ggsave(
-  filename = "Figures/Des.png", # file name
-  plot = p,                              # the plot object
+  filename = "Figures/Des.png",
+  plot = p,                             
   width = 8,                            # width in inches
   height = 10.5,                            # height in inches
   dpi = 300                              # resolution
@@ -234,6 +205,151 @@ ggsave(
 ```
 
 ```{r}
+
+subset <- data_standard[,colnames(data_standard) %in% AffectiveDysregulation]
+
+subset <- data[,colnames(data) %in% AffectiveDysregulation]
+subset <- data_log[,colnames(data_log) %in% AffectiveDysregulation]
+
+
+###
+
+
+Sleep <- c('gm_sleep_duration', 'gm_sleep_duration_awake','gm_sleep_duration_deep', 'gm_sleep_duration_rem',"sleep_duration")
+Activity <- c('gm_dailies_step', 'step_count2',  'garmin_steps', 'act_still_ep_0', 'gm_dailies_active_kcal', 'gm_dailies_active_sec', 'gm_dailies_distance', 'gm_dailies_moderate_sec')
+AffectiveDysregulation <- c('garmin_hrv_mean_ep_0', 'gm_dailies_activity_stress_duration','gm_dailies_average_stress', 'garmin_stress_mean_ep_0','gm_dailies_high_stress_duration', 'gm_dailies_low_stress_duration','gm_dailies_max_stress', 'gm_dailies_medium_stress_duration')
+BehavioralInactivation <- c('unlock_duration_ep_0', 'unlock_num_ep_0', 'home_ep_0', 'loc_visit_num_ep_0', 'loc_dist_ep_0')
+Social <- c('audio_convo_duration_ep_0', 'audio_convo_num_ep_0','call_in_duration_ep_0', 'call_in_num_ep_0', 'call_out_duration_ep_0', 'call_out_num_ep_0', 'sms_in_num_ep_0', 'sms_out_num_ep_0')
+
+subset <- data[,colnames(data) %in% Social]
+
+
+
+
+library(dplyr)
+
+constructs <- list(
+  Sleep = Sleep,
+  Activity = Activity,
+  AffectiveDysregulation = AffectiveDysregulation,
+  BehavioralInactivation = BehavioralInactivation,
+  Social = Social
+)
+
+zero_summary <- bind_rows(lapply(names(constructs), function(construct) {
+
+  indicators <- intersect(constructs[[construct]], colnames(data))
+
+  bind_rows(lapply(indicators, function(indicator) {
+
+    x <- data[[indicator]]
+
+    data.frame(
+      Construct = construct,
+      Indicator = indicator,
+      N_valid = sum(!is.na(x)),
+      N_zero = sum(x == 0, na.rm = TRUE),
+      Pct_zero = 100 * mean(x == 0, na.rm = TRUE),
+      Pct_missing = 100 * mean(is.na(x))
+    )
+
+  }))
+
+})) %>%
+  mutate(across(c(Pct_zero, Pct_missing), ~ round(.x, 2))) %>%
+  arrange(Construct, desc(Pct_zero))
+
+zero_summary
+
+library(ggplot2)
+
+ggplot(zero_summary, 
+       aes(x = reorder(Indicator, Pct_zero), 
+           y = Pct_zero)) +
+  geom_col(fill = "steelblue") +
+  coord_flip() +
+  facet_wrap(~ Construct, scales = "free_y", ncol = 2) +
+  theme_minimal() +
+  labs(x = NULL, y = "Percentage of zeros") +
+  theme(
+    strip.text = element_text(face = "bold"),
+    axis.text.y = element_text(size = 8)
+  )
+
+library(tidyr)
+
+data %>%
+  select(any_of(unname(unlist(constructs)))) %>%
+  pivot_longer(
+    cols = everything(),
+    names_to = "Indicator",
+    values_to = "Value"
+  ) %>%
+  ggplot(aes(x = Value)) +
+  geom_histogram(
+    bins = 30,
+    color = "white"
+  ) +
+  facet_wrap(~ Indicator, scales = "free", ncol = 4) +
+  theme_minimal() +
+  labs(x = NULL, y = "Frequency")
+
+
+
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+
+data = read.csv("Daily_Cleaned_Dataset.csv")[-1]
+
+plots <- lapply(names(constructs), function(construct) {
+
+  plot_data <- data %>%
+    select(any_of(unname(constructs[[construct]]))) %>%
+    pivot_longer(
+      cols = everything(),
+      names_to = "Indicator",
+      values_to = "Value"
+    ) %>%
+    group_by(Indicator) %>%
+    mutate(
+      pct_zero = 100 * mean(Value == 0, na.rm = TRUE),
+      Label = paste0(
+        Indicator, "\n",
+        sprintf("%.1f%% zeros", pct_zero)
+      )
+    ) %>%
+    ungroup()
+
+  ggplot(plot_data, aes(x = Value)) +
+    geom_histogram(
+      bins = 30,
+      fill = "#1b9e77",
+      color = "white",
+      na.rm = TRUE
+    ) +
+    facet_wrap(~ Label, scales = "free", ncol = 3) +
+    theme_ipsum() +
+    labs(
+      title = construct,
+      x = NULL,
+      y = "Frequency"
+    ) +
+    theme(
+      strip.text = element_text(size = 9),
+      plot.title = element_text(face = "bold")
+    )
+})
+
+names(plots) <- names(constructs)
+
+plots$Sleep
+plots$Activity
+plots$AffectiveDysregulation
+plots$BehavioralInactivation
+plots$Social
+
+
 subset <- data[,colnames(data) %in% Activity]
 subset <- data_log[,colnames(data_log) %in% Activity]
 

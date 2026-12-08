@@ -41,7 +41,7 @@ Social <- c('audio_convo_duration_ep_0', 'audio_convo_num_ep_0','call_in_duratio
 
 
 # ---- Step 1: Load Data ----
-scaler = "Standard"
+scaler = "MinMax"
 data_daily <- read.csv(paste0("/Users/anna/Documents/4_Reliability Project_Data/Daily_Cleaned_Dataset_",scaler,"_Complete.csv"))
 data_weekly <- read.csv(paste0("/Users/anna/Documents/4_Reliability Project_Data/Weekly_Cleaned_Dataset_",scaler,"_Complete.csv"))
 data_monthly <- read.csv(paste0("/Users/anna/Documents/4_Reliability Project_Data/Monthly_Cleaned_Dataset_",scaler,"_Complete.csv"))
@@ -272,6 +272,7 @@ print(plots)
 # Internal Consistency
 
 ## Internal Consistency using different Scalers (including all measures as preregistered)
+To examine the sensitivity of the reliability estimates to the transformation of the passive sensing indicators, we repeated the analyses using standard scaling and log transformation.Differences in reliability estimates between scaling approaches were particularly pronounced for between-person omega of Social Withdrawal. These differences may be attributable to changes in the relative contribution of individual indicators to the composite score. Specifically, scaling procedures that increase the relative variability of indicators with stronger factor loadings may yield higher omega estimates, even when the underlying factor structure remains unchanged. This explanation may be particularly relevant for Social Withdrawal, for which the correlation patterns presented above suggest three distinct clusters of indicators corresponding to audio conversations, phone calls, and text messages. If the single-factor model primarily captures one of these clusters, a scaling procedure that increases the relative contribution of indicators within that cluster may yield higher omega estimates without improving the representation of the broader construct.
 
 ### Standard Scaler, Log Transformed
 ```{r Consistency1, echo=FALSE, message=FALSE, warning=FALSE}
@@ -285,10 +286,10 @@ create_table(scaler, suffix)
 
 ```
 
-### MinMax Scaler
+### Standard Scaler
 
 ```{r Consistency2, echo=FALSE, message=FALSE, warning=FALSE,}
-scaler <- c("MinMax")
+scaler <- c("Standard")
 suffix <- c("main")
 
 create_table(scaler, suffix)
